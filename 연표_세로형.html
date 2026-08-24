@@ -1,0 +1,318 @@
+<!-- 한국사 국가·시대 변천 세로형 연표 (가로형 원본을 시간축 위→아래로 90도 변환) -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한국사 세로형 연표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; word-break: keep-all; }
+
+  body {
+    background: #4a5568;
+    font-family: 'Noto Sans KR', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px 48px;
+  }
+
+  .toolbar {
+    background: #fff;
+    border-radius: 8px;
+    padding: 10px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .btn {
+    background: #1e3a8a; color: #fff; border: 0;
+    padding: 7px 14px; border-radius: 6px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* ── 연표 본체: 왼쪽 = 연도 눈금자, 오른쪽 = 12칼럼 격자 ───────────── */
+  .chart {
+    width: 772px;
+    background: #fff;
+    border: 3px solid #1a202c;
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    box-shadow: 0 12px 34px rgba(0,0,0,.35);
+  }
+
+  /* 15개 시간 구간의 높이. 두 격자가 동일한 행 높이를 공유해야 눈금이 맞는다. */
+  .rows {
+    display: grid;
+    grid-template-rows:
+      110px  /* 1  구석기            */
+       85px  /* 2  신석기            */
+       95px  /* 3  청동기 / 고조선   */
+       55px  /* 4  철기   / 고조선   */
+       80px  /* 5  부여·옥저·동예 존속기 */
+       60px  /* 6  ~562 가야 멸망    */
+       70px  /* 7  562~660·668       */
+       42px  /* 8  668~698           */
+      120px  /* 9  698~926 남북국    */
+       58px  /* 10 900~936 후삼국    */
+      130px  /* 11 고려              */
+      130px  /* 12 조선              */
+       46px  /* 13 대한제국          */
+       62px  /* 14 일제강점기        */
+      110px; /* 15 대한민국          */
+  }
+
+  /* 왼쪽 눈금자 */
+  .ruler {
+    background: #fdf3b4;
+    border-right: 2px solid #c9a227;
+    position: relative;
+  }
+  .tick {
+    align-self: start;
+    justify-self: stretch;
+    position: relative;
+    padding: 3px 10px 0 6px;
+    font-size: .7rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: right;
+    color: #2d3748;
+    border-top: 2px solid #8a6d1f;
+  }
+  .tick.sub { border-top: 1px dashed #b08a2a; font-weight: 500; color: #6b5518; }
+
+  /* 시대 구간 표시 (세로쓰기) */
+  .era {
+    border-top: 2px solid #8a6d1f;
+    display: flex; align-items: center; justify-content: center;
+    writing-mode: vertical-rl;
+    font-size: .8rem; font-weight: 700; letter-spacing: .14em;
+    color: #6b5518; white-space: nowrap;
+  }
+
+  /* 오른쪽 블록 격자 */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .b {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    padding: 3px 4px;
+    border: 1px solid #fff;
+    overflow: hidden;
+  }
+  .b .n  { font-weight: 900; line-height: 1.15; }
+  .b .s  { font-size: .68rem; font-weight: 500; margin-top: 2px; opacity: .92; line-height: 1.25; }
+  .b .y  { position: absolute; right: 5px; bottom: 3px; font-size: .68rem; font-weight: 700; opacity: .9; }
+  .b .y0 { position: absolute; left: 5px; top: 3px; font-size: .68rem; font-weight: 700; opacity: .9; }
+
+  /* 시대별 색 (가로형 원본 색상을 그대로 사용) */
+  .paleo   { background:#5f6265; color:#fff; }
+  .neo     { background:#b0b3b6; color:#fff; }
+  .bronze  { background:#38b6b6; color:#fff; }
+  .iron    { background:#9c6644; color:#fff; }
+  .gojoseon{ background:#e8396f; color:#fff; }
+  .buyeo   { background:#2a3382; color:#fff; }
+  .okjeo   { background:#3a55b0; color:#fff; }
+  .dongye  { background:#3a8fd0; color:#fff; }
+  .goguryeo{ background:#3aa856; color:#fff; }
+  .baekje  { background:#f0c9dd; color:#7a2348; }
+  .gaya    { background:#7b3fa0; color:#fff; }
+  .silla   { background:#efb62f; color:#5c3a00; }
+  .unified { background:#f2b830; color:#5c3a00; }
+  .balhae  { background:#d93a3a; color:#fff; }
+  .taebong { background:#e0325f; color:#fff; }
+  .hubaekje{ background:#f07830; color:#fff; }
+  .goryeo  { background:#7ba3e0; color:#fff; }
+  .joseon  { background:#3aa856; color:#fff; }
+  .empire  { background:#f291b8; color:#fff; }
+  .japan   { background:#333638; color:#fff; }
+  .korea   { background:#2ea8e0; color:#fff; }
+  .gap     { background:#fff; color:#8a8f96; border:1px dashed #cbd5e0; font-size:.66rem; }
+
+  /* 붓글씨 느낌의 큰 국호 */
+  .brush { font-family: 'Gowun Batang', serif; font-weight: 700; letter-spacing: .35em; text-indent: .35em; }
+
+  .badge {
+    background:#8a5a00; color:#fff; font-size:.64rem; font-weight:700;
+    padding:2px 7px; border-radius:3px; margin-bottom:4px;
+  }
+
+  .legend {
+    width: 772px; margin-top: 14px; background:#fff; border-radius:8px;
+    padding: 12px 16px; font-size: .78rem; line-height: 1.7; color:#2d3748;
+  }
+  .legend b { color:#1a202c; }
+
+  @media print {
+    body { background:#fff; padding:0; }
+    .toolbar, .legend { display:none; }
+    .chart { box-shadow:none; border-width:2px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span>📜 한국사 국가·시대 변천 세로형 연표</span>
+  <button class="btn" onclick="window.print()">인쇄 / PDF 저장</button>
+</div>
+
+<div class="chart">
+
+  <!-- ── 왼쪽 연도 눈금자 ─────────────────────────────── -->
+  <div class="ruler rows">
+    <div class="tick" style="grid-row:1">70만년 전</div>
+    <div class="tick" style="grid-row:2">기원전<br>약 8000년</div>
+    <div class="tick" style="grid-row:3">기원전<br>약 2000년</div>
+    <div class="tick" style="grid-row:4">기원전<br>5세기</div>
+    <div class="era" style="grid-row:5/8">삼국 시대</div>
+    <div class="era" style="grid-row:8/10">남북국 시대</div>
+    <div class="era" style="grid-row:10">후삼국</div>
+    <div class="tick" style="grid-row:12">1392</div>
+    <div class="tick" style="grid-row:13">1897</div>
+    <div class="tick" style="grid-row:14">1910</div>
+    <div class="tick" style="grid-row:15">1945<br><span style="font-weight:500">1950</span></div>
+  </div>
+
+  <!-- ── 오른쪽 국가·시대 블록 ────────────────────────── -->
+  <div class="grid rows">
+
+    <!-- 1. 선사시대 (구석기 문화) -->
+    <div class="b paleo" style="grid-row:1; grid-column:1/13">
+      <div class="n" style="font-size:1.2rem">선사시대</div>
+      <div class="s">(구석기 문화)</div>
+    </div>
+
+    <!-- 2. 선사시대 (신석기 문화) -->
+    <div class="b neo" style="grid-row:2; grid-column:1/13">
+      <div class="n" style="font-size:1.2rem">선사시대</div>
+      <div class="s">(신석기 문화)</div>
+    </div>
+
+    <!-- 3~4. 청동기 → 철기 (세로로 이어지는 시간) / 고조선은 두 시기에 걸쳐 존속 -->
+    <div class="b bronze" style="grid-row:3; grid-column:1/6">
+      <div class="n" style="font-size:.95rem">선사시대</div>
+      <div class="s">(청동기 문화)</div>
+    </div>
+    <div class="b iron" style="grid-row:4; grid-column:1/6">
+      <div class="n" style="font-size:.95rem">철기 문화</div>
+    </div>
+    <div class="b gojoseon" style="grid-row:3/5; grid-column:6/13">
+      <div class="n" style="font-size:1.5rem; letter-spacing:.1em">고조선</div>
+      <div class="s">기원전 2333년 건국<br>→ 기원전 108년 멸망</div>
+    </div>
+
+    <!-- 5~7. 삼국 시대 : 같은 시기에 나란히 존재한 나라들을 좌우로 배치 -->
+    <!-- 북쪽 : 고구려 (부여·옥저·동예는 초기에 함께 존재) -->
+    <div class="b goguryeo" style="grid-row:5/8; grid-column:1/7">
+      <div class="n brush" style="font-size:1.35rem">고구려</div>
+      <div class="y">668</div>
+    </div>
+    <div class="b buyeo"  style="grid-row:5; grid-column:1/4; font-size:.8rem"><div class="n">부여</div></div>
+    <div class="b okjeo"  style="grid-row:5; grid-column:4/6; font-size:.72rem"><div class="n">옥저</div></div>
+    <div class="b dongye" style="grid-row:5; grid-column:6/7; font-size:.62rem"><div class="n">동예</div></div>
+
+    <!-- 서남쪽 : 백제 -->
+    <div class="b baekje" style="grid-row:5/8; grid-column:7/10">
+      <div class="n brush" style="font-size:1.2rem; color:#7a2348">백제</div>
+      <div class="y" style="color:#7a2348">660</div>
+    </div>
+
+    <!-- 동남쪽 : 신라 (가야는 낙동강 유역에서 562년까지 병존) -->
+    <div class="b silla" style="grid-row:5/8; grid-column:10/13">
+      <div class="n brush" style="font-size:1.2rem">신라</div>
+      <div class="s" style="font-weight:700">B.C. 57 ~</div>
+    </div>
+    <div class="b gaya" style="grid-row:5/7; grid-column:10/11; font-size:.78rem">
+      <div class="n">가야</div>
+      <div class="y" style="right:auto; left:3px; bottom:3px; font-size:.6rem">562</div>
+    </div>
+
+    <!-- 8. 668~698 : 고구려 멸망 후, 발해 건국 전 -->
+    <div class="b gap" style="grid-row:8; grid-column:1/7">
+      고구려 멸망(668) → 발해 건국(698)
+    </div>
+
+    <!-- 8~10. 통일신라 (남국) : 676년 삼국 통일부터 935년까지 하나로 이어짐 -->
+    <div class="b unified" style="grid-row:8/11; grid-column:7/13">
+      <div class="badge">신라 삼국 통일 (676)</div>
+      <div class="n brush" style="font-size:1.25rem">통일신라</div>
+      <div class="s" style="font-weight:700">(남국) 676 ~ 935</div>
+      <div class="y">935</div>
+    </div>
+
+    <!-- 9. 발해 (북국) : 통일신라와 같은 시기에 북쪽에 존재 -->
+    <div class="b balhae" style="grid-row:9; grid-column:1/7">
+      <div class="y0">698</div>
+      <div class="n brush" style="font-size:1.2rem">발해</div>
+      <div class="s">(북국) 대조영 건국 · 고구려 계승</div>
+      <div class="y">926</div>
+    </div>
+
+    <!-- 10. 후삼국 : 태봉과 후백제가 통일신라와 나란히 존재 -->
+    <div class="b taebong" style="grid-row:10; grid-column:1/4">
+      <div class="n" style="font-size:.95rem">태봉</div>
+      <div class="s">901 궁예 → 왕건 918</div>
+    </div>
+    <div class="b hubaekje" style="grid-row:10; grid-column:4/7">
+      <div class="n" style="font-size:.95rem">후백제</div>
+      <div class="s">900 견훤 ~ 936</div>
+    </div>
+
+    <!-- 11. 고려 -->
+    <div class="b goryeo" style="grid-row:11; grid-column:1/13">
+      <div class="n brush" style="font-size:2rem">고려</div>
+      <div class="s">918 건국 → 936 후삼국 통일 · 발해 유민 포용</div>
+      <div class="y">1392</div>
+    </div>
+
+    <!-- 12. 조선 -->
+    <div class="b joseon" style="grid-row:12; grid-column:1/13">
+      <div class="n brush" style="font-size:2rem">조선</div>
+      <div class="s">고려 멸망 ← 1392 (태조 이성계) 조선 건국</div>
+      <div class="y">1897</div>
+    </div>
+
+    <!-- 13. 대한제국 -->
+    <div class="b empire" style="grid-row:13; grid-column:1/13">
+      <div class="n" style="font-size:1.1rem; letter-spacing:.15em">대한제국</div>
+      <div class="y">1910</div>
+    </div>
+
+    <!-- 14. 일제강점기 -->
+    <div class="b japan" style="grid-row:14; grid-column:1/13">
+      <div class="n" style="font-size:1.1rem; letter-spacing:.15em">일제강점기</div>
+      <div class="y">1945</div>
+    </div>
+
+    <!-- 15. 대한민국 -->
+    <div class="b korea" style="grid-row:15; grid-column:1/13">
+      <div class="n brush" style="font-size:1.8rem">대한민국</div>
+      <div class="s">1945 광복 · 1950 6·25 전쟁</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="legend">
+  <b>읽는 방법.</b> 위에서 아래로 내려갈수록 시간이 흐릅니다. <b>좌우로 나란히 놓인 나라는 같은 시기에 함께 있었던 나라</b>입니다.
+  예를 들어 고구려·백제·신라는 한 줄에 나란히 있으므로 동시에 존재했고, 발해와 통일신라도 같은 높이에 있으므로 남북국 시대를 함께 이룹니다.
+  왼쪽 노란 띠의 눈금은 그 줄이 시작되는 연도를 가리킵니다.
+</div>
+
+</body>
+</html>

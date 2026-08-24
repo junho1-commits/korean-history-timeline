@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리 역사 종합 연표 (플로터 600x900mm)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-title: 'Jua', sans-serif;
+      --font-serif: 'Gowun Batang', serif;
+      --font-sans: 'Noto Sans KR', sans-serif;
+
+      --c-border: #cbd5e1;
+
+      /* 시대별 테마 색상 */
+      --c-prehistoric: #8c4a0e;
+      --c-prehistoric-light: #fffbeb;
+
+      --c-samguk: #1e3a8a;
+      --c-goguryeo: #15803d;
+      --c-baekje: #b45309;
+      --c-silla: #d97706;
+      --c-gaya: #7e22ce;
+
+      --c-nanbuk: #0f766e;
+      --c-nanbuk-light: #f0fdfa;
+
+      --c-goryeo: #2563eb;
+      --c-goryeo-light: #eff6ff;
+
+      --c-joseon-early: #16a34a;
+      --c-joseon-early-light: #f0fdf4;
+      --c-joseon-late: #15803d;
+      --c-joseon-late-light: #f0fdf4;
+
+      --c-empire: #ec4899;
+      --c-empire-light: #fdf2f8;
+      --c-japan: #27272a;
+
+      --c-korea: #0284c7;
+      --c-korea-light: #f0f9ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      word-break: keep-all;
+    }
+
+    body {
+      background-color: #64748b;
+      font-family: var(--font-sans);
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* 툴바 */
+    .toolbar {
+      background: white;
+      padding: 10px 22px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      position: sticky;
+      top: 8px;
+      z-index: 1000;
+    }
+
+    .toolbar h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .btn {
+      background: #1e3a8a;
+      color: white;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn:hover { background: #172554; }
+    .btn-green { background: #0f766e; }
+    .btn-green:hover { background: #115e59; }
+
+    /* 600mm x 900mm 플로터 캔버스 (1200px x 1800px) */
+    .poster {
+      width: 1200px;
+      height: 1800px;
+      background: #ffffff;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 6px solid #0f172a;
+    }
+
+    /* 상단 헤더 */
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #f8fafc;
+      padding: 9px 20px 7px;
+      text-align: center;
+      border-bottom: 3.5px solid #ecc94b;
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-family: var(--font-title);
+      font-size: 2.10rem;
+      letter-spacing: 1.2px;
+      color: #ffffff;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.35);
+      line-height: 1.15;
+    }
+
+    .header-desc {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      font-weight: 500;
+      letter-spacing: -0.2px;
+      margin-top: 1px;
+    }
+
+    /* 상단 3개 열 안내 바 */
+    .column-guide-bar {
+      display: grid;
+      grid-template-columns: 130px 380px 1fr;
+      gap: 6px;
+      padding: 3.5px 12px 0 12px;
+      background: #f1f5f9;
+      flex-shrink: 0;
+    }
+
+    .guide-label {
+      font-family: var(--font-title);
+      font-size: 0.88rem;
+      color: #0f172a;
+      padding: 2.5px 6px;
+      border-bottom: 2px solid #0f172a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .guide-label span.sub {
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* 메인 8개 시대 행 컨테이너 */
+    .timeline-rows-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 5px 12px;
+      background: #f1f5f9;
+      overflow: hidden;
+      justify-content: space-between;
+    }
+
+    /* 각 시대별 1개 행 (1:1:1 3단 수평 완벽 일치) */
+    .era-row {
+      display: grid;
+      grid-template-columns: 130px 380px 1fr;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    /* ======================================================== */
+    /* 1열: 시대별 국가 변천 세로 블록 다이어그램 (Row Block) */
+    /* ======================================================== */
+    .row-block {
+      background: white;
+      border: 1.2px solid #cbd5e1;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .block-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 3px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    /* 선사 블록 */
+    .bp-paleo {
+      background: #6b7280;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      font-size: 0.66rem;
+    }
+    .bp-neo {
+      background: #9ca3af;
+      color: #111827;
+      padding: 2px 1px;
+      border-radius: 3px;
+      font-size: 0.66rem;
+    }
+    .bp-split {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 2px;
+      flex: 1;
+    }
+    .bp-bronze {
+      background: #0891b2;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+    }
+    .bp-gojoseon {
+      background: #db2777;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 0.65rem;
+      line-height: 1.15;
+    }
+    .bp-iron {
+      background: #b45309;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      font-size: 0.64rem;
+    }
+
+    /* 삼국 블록 */
+    .bs-goguryeo {
+      background: #15803d;
+      color: white;
+      padding: 3px 2px;
+      border-radius: 3px;
+      font-size: 0.70rem;
+    }
+    .bs-mid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      flex: 1;
+    }
+    .bs-baekje {
+      background: #b45309;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.67rem;
+    }
+    .bs-gaya {
+      background: #7e22ce;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.67rem;
+    }
+    .bs-silla {
+      background: #d97706;
+      color: white;
+      padding: 3px 2px;
+      border-radius: 3px;
+      font-size: 0.70rem;
+    }
+
+    /* 남북국 블록 */
+    .bn-balhae {
+      background: #b91c1c;
+      color: white;
+      padding: 4px 2px;
+      border-radius: 3px;
+      font-size: 0.69rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .bn-silla {
+      background: #d97706;
+      color: white;
+      padding: 4px 2px;
+      border-radius: 3px;
+      font-size: 0.69rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .bn-later {
+      background: #be185d;
+      color: white;
+      padding: 2px 1px;
+      border-radius: 3px;
+      font-size: 0.63rem;
+    }
+
+    /* 고려 블록 */
+    .bg-main {
+      background: #2563eb;
+      color: white;
+      border-radius: 3px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    .bg-title {
+      font-family: var(--font-title);
+      font-size: 1.25rem;
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+    .bg-sub {
+      font-size: 0.63rem;
+      color: #dbeafe;
+    }
+
+    /* 조선 전기/후기 블록 */
+    .bj-early {
+      background: #16a34a;
+      color: white;
+      border-radius: 3px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    .bj-late {
+      background: #15803d;
+      color: white;
+      border-radius: 3px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    .bj-title {
+      font-family: var(--font-title);
+      font-size: 1.15rem;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .bj-sub {
+      font-size: 0.63rem;
+      color: #dcfce7;
+    }
+
+    /* 대한제국 & 일제강점기 블록 */
+    .be-empire {
+      background: #ec4899;
+      color: white;
+      border-radius: 3px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 0.68rem;
+    }
+    .be-japan {
+      background: #18181b;
+      color: #f43f5e;
+      border-radius: 3px;
+      flex: 1.2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 0.68rem;
+    }
+
+    /* 대한민국 블록 */
+    .bk-main {
+      background: #0284c7;
+      color: white;
+      border-radius: 3px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+    }
+    .bk-title {
+      font-family: var(--font-title);
+      font-size: 1.10rem;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .bk-sub {
+      font-size: 0.63rem;
+      color: #e0f2fe;
+    }
+
+    /* ======================================================== */
+    /* 2열: 순수 역사적 흐름 및 연표 타임라인 (Row Left) */
+    /* ======================================================== */
+    .row-left {
+      background: white;
+      border: 1.2px solid #cbd5e1;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    /* ======================================================== */
+    /* 3열: 교과서 핵심 내용 및 생활상 종합 정리 (Row Right) */
+    /* ======================================================== */
+    .row-right {
+      background: white;
+      border: 1.2px solid #cbd5e1;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    /* 좌/중/우 공통 상단 헤더 바 (높이 & 수평 시작점 1:1:1 완벽 일치!) */
+    .row-header {
+      color: white;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      letter-spacing: -0.2px;
+      height: 22px;
+    }
+
+    .row-header span.badge {
+      font-size: 0.68rem;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    /* 타임라인 본문 컨텐츠 (순수 흐름) */
+    .tl-content {
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      flex: 1;
+      justify-content: flex-start;
+    }
+
+    .tl-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 0.72rem;
+      line-height: 1.24;
+    }
+
+    .tl-year {
+      width: 74px;
+      flex-shrink: 0;
+      font-weight: 800;
+      color: #1e293b;
+      font-size: 0.71rem;
+      text-align: left;
+      padding-left: 1px;
+      padding-right: 3px;
+      border-right: 2px solid #cbd5e1;
+    }
+
+    .tl-text {
+      flex: 1;
+      color: #334155;
+    }
+
+    .tl-text strong {
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    /* 삼국시대 좌측 2x2 국가별 흐름 그리드 */
+    .tl-samguk-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5px;
+      padding: 3px 4px;
+      background: #f8fafc;
+      flex: 1;
+      align-content: start;
+      align-items: start;
+    }
+
+    .tl-samguk-col {
+      background: white;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 0.70rem;
+      line-height: 1.18;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 1px;
+    }
+
+    .tl-samguk-head {
+      font-weight: 900;
+      font-size: 0.73rem;
+      padding-bottom: 1px;
+      margin-bottom: 1px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tl-samguk-start {
+      font-size: 0.64rem;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    /* 남북국 좌측 2열 국가별 흐름 그리드 */
+    .tl-nanbuk-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 3px 4px;
+      background: #f8fafc;
+      flex: 1;
+      align-content: start;
+      align-items: start;
+    }
+
+    .tl-nanbuk-col {
+      background: white;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 2.5px 4px;
+      font-size: 0.70rem;
+      line-height: 1.20;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 1px;
+    }
+
+    /* 우측 본문 컨텐츠 (주제별 심층 내용 정리) */
+    .detail-content {
+      padding: 4px 7px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      font-size: 0.72rem;
+      line-height: 1.24;
+      flex: 1;
+      align-items: start;
+      align-content: start;
+    }
+
+    .detail-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+      justify-content: flex-start;
+    }
+
+    .sec-tag {
+      font-weight: 800;
+      color: #1e293b;
+      display: inline-flex;
+      align-items: center;
+      gap: 3.5px;
+      font-size: 0.74rem;
+      margin-bottom: 1px;
+    }
+
+    .sec-tag::before {
+      content: '';
+      display: inline-block;
+      width: 3.5px;
+      height: 9px;
+      background: #475569;
+      border-radius: 1px;
+    }
+
+    .detail-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .detail-list > li {
+      position: relative;
+      padding-left: 7px;
+      color: #334155;
+    }
+
+    .detail-list > li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: #475569;
+      font-weight: bold;
+    }
+
+    .detail-list strong {
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    /* 하위 나열식 리스트 (-) */
+    .sub-list {
+      margin-top: 1px;
+      padding-left: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5px;
+      color: #475569;
+      font-size: 0.69rem;
+      line-height: 1.21;
+    }
+
+    .sub-list div {
+      position: relative;
+      padding-left: 7px;
+    }
+
+    .sub-list div::before {
+      content: '-';
+      position: absolute;
+      left: 0;
+      color: #64748b;
+      font-weight: bold;
+    }
+
+    /* 푸터 */
+    .footer {
+      background: #0f172a;
+      color: #94a3b8;
+      padding: 6px 20px;
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px solid #334155;
+      flex-shrink: 0;
+    }
+
+    .footer-quote {
+      font-family: var(--font-title);
+      color: #f8fafc;
+      font-size: 0.88rem;
+      letter-spacing: 0.5px;
+    }
+
+    /* 플로터 인쇄 규격 */
+    @page {
+      size: 600mm 900mm portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .poster {
+        width: 100vw !important;
+        height: 100vh !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 제어 툴바 -->
+  <div class="toolbar">
+    <h1>우리 역사 종합 연표 (600 × 900 mm 플로터 인쇄용)</h1>
+    <button class="btn" onclick="window.print()">인쇄하기 / PDF 저장</button>
+    <button class="btn btn-green" onclick="toggleZoom()">화면 배율 맞춤</button>
+  </div>
+
+  <!-- 포스터 본체 (600mm x 900mm 규격) -->
+  <div class="poster" id="poster">
+
+    <!-- 상단 헤더 -->
+    <header class="header">
+      <h1>한눈에 쏙 들어오는 우리 역사 종합 연표</h1>
+      <div class="header-desc">시대·국가 변천 연표 블록 ⟷ 역사적·국가별 흐름 타임라인 ⟷ 핵심 내용·유물·생활상 총정리</div>
+    </header>
+
+    <!-- 상단 3개 열 안내 바 -->
+    <div class="column-guide-bar">
+      <div class="guide-label">
+        <span>시대·국가 변천</span>
+        <span class="sub">연표 블록</span>
+      </div>
+      <div class="guide-label">
+        <span>역사적·국가별 흐름 타임라인</span>
+        <span class="sub">연도별 주요 사건 · 국가 발전 순서</span>
+      </div>
+      <div class="guide-label">
+        <span>교과서 핵심 내용 총정리</span>
+        <span class="sub">정치·제도 · 문화재·유물 · 사회와 생활 모습</span>
+      </div>
+    </div>
+
+    <!-- 메인: 8개 시대 1:1:1 3단 수평 일치 컨테이너 -->
+    <main class="timeline-rows-container">
+
+      <!-- ======================================================== -->
+      <!-- 1. 선사 시대와 고조선 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 0.92;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #d7b99c;">
+          <div class="row-header" style="background-color: var(--c-prehistoric);">
+            <span>국가·시대 변천</span>
+          </div>
+          <div class="block-content" style="background: #fafaf9;">
+            <div class="bp-paleo">선사 (구석기)</div>
+            <div class="bp-neo">선사 (신석기)</div>
+            <div class="bp-split">
+              <div class="bp-bronze">청동기</div>
+              <div class="bp-gojoseon"><strong>고조선</strong><br><span style="font-size:0.56rem;">B.C.2333~108</span></div>
+            </div>
+            <div class="bp-iron">철기 (부여·삼한)</div>
+          </div>
+        </div>
+        <!-- 2열: 순수 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #d7b99c;">
+          <div class="row-header" style="background-color: var(--c-prehistoric);">
+            <span>선사 시대 ~ 고조선 역사 흐름</span>
+            <span class="badge">약 70만 년 전 ~ B.C. 108년</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-item">
+              <div class="tl-year">약 70만년 전</div>
+              <div class="tl-text"><strong>구석기 시대</strong> ➔ 무리 지어 이동 생활, 동굴·막집 거주, 불 사용</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">B.C. 8000경</div>
+              <div class="tl-text"><strong>신석기 시대</strong> ➔ 밭농사(조·기장) 시작, 강가·바닷가 움집 정착 마을 형성</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">B.C. 2000경</div>
+              <div class="tl-text"><strong>청동기 시대</strong> ➔ 벼농사 시작, 빈부격차와 계급(지배자 족장) 발생, 고인돌 축조</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">B.C. 2333~</div>
+              <div class="tl-text"><strong>단군왕검 고조선 건국</strong> (최초의 국가) ➔ 8조법 시행 ➔ 철기 보급 및 <strong>부여·삼한 성장</strong></div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #d7b99c; background: var(--c-prehistoric-light);">
+          <div class="row-header" style="background-color: var(--c-prehistoric);">
+            <span>1. 선사 시대의 발전과 최초의 국가 고조선</span>
+            <span class="badge">도구 · 유물 · 8조법 · 생활상</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">도구의 발전과 생활 모습</span>
+              <ul class="detail-list">
+                <li><strong>구석기</strong>:
+                  <div class="sub-list">
+                    <div><strong>뗀석기(연천 전곡리 주먹도끼, 단양 금굴)</strong>로 사냥·채집</div>
+                    <div>동굴·바위그늘·막집 거주, 불 사용으로 추위 극복</div>
+                  </div>
+                </li>
+                <li><strong>신석기</strong>:
+                  <div class="sub-list">
+                    <div><strong>간석기(갈판·갈돌)</strong>, <strong>빗살무늬 토기</strong>(조리·보관)</div>
+                    <div><strong>가락바퀴·뼈바늘</strong>(옷 제작), <strong>서울 암사동 움집 마을</strong></div>
+                  </div>
+                </li>
+                <li><strong>청동기</strong>:
+                  <div class="sub-list">
+                    <div><strong>반달돌칼</strong>로 벼 수확(여주 탄화미), <strong>민무늬 토기</strong></div>
+                    <div><strong>고인돌(강화·고창·화순 세계유산)</strong>, <strong>울주 반구대 암각화</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">고조선 건국과 사회 제도</span>
+              <ul class="detail-list">
+                <li><strong>단군왕검 건국</strong>:
+                  <div class="sub-list">
+                    <div>『삼국유사』 환웅(천손)과 웅녀, <strong>홍익인간</strong>(널리 인간을 이롭게 함)</div>
+                    <div>세력 범위: <strong>비파형 동검</strong>과 <strong>탁자식 고인돌</strong> 분포로 확인</div>
+                  </div>
+                </li>
+                <li><strong>8조법 (한서 기록 3조항)</strong>:
+                  <div class="sub-list">
+                    <div>살인자 사형 ➔ 생명 존중 사상</div>
+                    <div>상해자 곡식 배상 ➔ 농경 및 노동력 중시</div>
+                    <div>절도자 노비 / 50만 전 ➔ 사유재산·신분제·화폐 사용 증명</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 2. 삼국 시대와 가야 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 1.15;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #93c5fd;">
+          <div class="row-header" style="background-color: var(--c-samguk);">
+            <span>삼국·가야 영역</span>
+          </div>
+          <div class="block-content" style="background: #f8fafc;">
+            <div class="bs-goguryeo"><strong>고 구 려</strong><br><span style="font-size:0.58rem;">(~668)</span></div>
+            <div class="bs-mid">
+              <div class="bs-baekje"><strong>백제</strong><br><span style="font-size:0.56rem;">(~660)</span></div>
+              <div class="bs-gaya"><strong>가야</strong><br><span style="font-size:0.56rem;">(~562)</span></div>
+            </div>
+            <div class="bs-silla"><strong>신 라</strong><br><span style="font-size:0.58rem;">(676 삼국 통일)</span></div>
+          </div>
+        </div>
+        <!-- 2열: 4국 역사적 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #93c5fd;">
+          <div class="row-header" style="background-color: var(--c-samguk);">
+            <span>삼국 시대와 가야 국가별 흐름</span>
+            <span class="badge">B.C. 1세기경 ~ 676년 삼국 통일</span>
+          </div>
+          <div class="tl-samguk-grid">
+            <div class="tl-samguk-col" style="border-top: 2.5px solid var(--c-goguryeo);">
+              <div class="tl-samguk-head" style="color: var(--c-goguryeo);">
+                <span>고구려 흐름</span>
+                <span class="tl-samguk-start">B.C. 37 주몽</span>
+              </div>
+              <div>• 372 소수림왕 (불교·태학·율령)</div>
+              <div>• <strong>5C 광개토대왕 (만주 정복)</strong></div>
+              <div>• <strong>장수왕 (평양 천도 ➔ 한강 장악)</strong></div>
+              <div>• 612 살수대첩 / 645 안시성 싸움</div>
+              <div>• 668 나당 연합군에 멸망</div>
+            </div>
+            <div class="tl-samguk-col" style="border-top: 2.5px solid var(--c-baekje);">
+              <div class="tl-samguk-head" style="color: var(--c-baekje);">
+                <span>백제 흐름</span>
+                <span class="tl-samguk-start">B.C. 18 온조</span>
+              </div>
+              <div>• <strong>4C 근초고왕 (한강 ➔ 전성기)</strong></div>
+              <div>• 475 웅진 천도 ➔ 무령왕(22담로)</div>
+              <div>• 538 성왕 사비(부여) 천도</div>
+              <div>• 왜와 교류 (칠지도 하사)</div>
+              <div>• 660 황산벌 결사대(계백) 멸망</div>
+            </div>
+            <div class="tl-samguk-col" style="border-top: 2.5px solid var(--c-silla);">
+              <div class="tl-samguk-head" style="color: var(--c-silla);">
+                <span>신라 흐름</span>
+                <span class="tl-samguk-start">B.C. 57 박혁거세</span>
+              </div>
+              <div>• 514 법흥왕 (불교 공인)</div>
+              <div>• <strong>6C 진흥왕 (화랑도 ➔ 한강 독차지)</strong></div>
+              <div>• 632 선덕여왕 (첨성대·9층목탑)</div>
+              <div>• 660 백제·668 고구려 정복</div>
+              <div>• <strong>676 문무왕 삼국 통일 완성</strong></div>
+            </div>
+            <div class="tl-samguk-col" style="border-top: 2.5px solid var(--c-gaya);">
+              <div class="tl-samguk-head" style="color: var(--c-gaya);">
+                <span>가야 흐름</span>
+                <span class="tl-samguk-start">B.C. 42 김수로</span>
+              </div>
+              <div>• 전기: 김해 금관가야 중심</div>
+              <div>• 후기: 고령 대가야 중심</div>
+              <div>• 낙랑·왜와 철기 해상 무역</div>
+              <div>• 우륵의 가야금 ➔ 신라 전파</div>
+              <div>• 532/562 신라에 단계적 통합</div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #93c5fd; background: #f8fafc;">
+          <div class="row-header" style="background-color: var(--c-samguk);">
+            <span>2. 삼국과 가야의 한강 쟁탈전, 대외 교류와 생활 모습</span>
+            <span class="badge">정치 · 교류 · 신분 · 문화재</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">한강 유역 쟁탈전과 대외 교류</span>
+              <ul class="detail-list">
+                <li><strong>한강 장악과 전성기 순서</strong>:
+                  <div class="sub-list">
+                    <div>4C 백제(근초고왕) ➔ 5C 고구려(장수왕) ➔ 6C 신라(진흥왕)</div>
+                    <div>비옥한 농토와 중국 직교류 통로(해상 교통) 확보가 핵심</div>
+                  </div>
+                </li>
+                <li><strong>고대 국제 교류 유물</strong>:
+                  <div class="sub-list">
+                    <div>고구려-신라: <strong>호우명 그릇</strong> (광개토대왕의 신라 원조 증거)</div>
+                    <div>백제-왜·중국: <strong>칠지도 하사</strong>, 6개 귀 달린 중국 도자기</div>
+                    <div>가야-왜 / 신라-서역: <strong>바람개비 방패꾸미개</strong>, <strong>유리병과 잔</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">신분 제도, 의식주와 문화유산</span>
+              <ul class="detail-list">
+                <li><strong>신분과 의식주 생활</strong>:
+                  <div class="sub-list">
+                    <div>귀족: 기와집, 비단옷, 쌀밥, 맥적(고기구이·불고기 유래)</div>
+                    <div>평민·천민: 초가집, 삼베옷, 잡곡밥 / 노비는 재산 취급</div>
+                    <div><strong>수산리 고분벽화</strong>(신분별 크기), <strong>신라 부부 토우</strong>(바지·치마)</div>
+                  </div>
+                </li>
+                <li><strong>시대별 대표 문화유산</strong>:
+                  <div class="sub-list">
+                    <div>백제: <strong>금동대향로(부여 절터 86가지 형상 조각)</strong>, 정림사지 5층석탑</div>
+                    <div>고구려·신라·가야: <strong>광개토대왕릉비</strong>, <strong>고령 지산동 고분군(금동관)·덩이쇠(화폐)</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 3. 남북국 시대 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 0.95;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #99f6e4;">
+          <div class="row-header" style="background-color: var(--c-nanbuk);">
+            <span>남북국 영역</span>
+          </div>
+          <div class="block-content" style="background: #f0fdfa;">
+            <div class="bn-balhae"><strong>발 해 (북국)</strong><br><span style="font-size:0.58rem;">698 대조영 ~ 926</span></div>
+            <div class="bn-silla"><strong>통일신라 (남국)</strong><br><span style="font-size:0.58rem;">676 ~ 935</span></div>
+            <div class="bn-later">후삼국 (태봉·후백제)</div>
+          </div>
+        </div>
+        <!-- 2열: 남북국 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #99f6e4;">
+          <div class="row-header" style="background-color: var(--c-nanbuk);">
+            <span>남북국 시대 역사 흐름 (통일신라 · 발해)</span>
+            <span class="badge">676년 ~ 926년 / 935년</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-nanbuk-grid">
+              <div class="tl-nanbuk-col" style="border-left: 3px solid #065f46;">
+                <div style="font-weight: 900; color: #065f46; border-bottom: 1px solid #cbd5e1; padding-bottom: 1px;">남쪽 : 통일신라 흐름</div>
+                <div>• 676 나당전쟁 승리 ➔ 삼국 통일 완성</div>
+                <div>• 681 신문왕: 9주 5소경, 국학, 녹읍 폐지</div>
+                <div>• 8C 원효(불교 대중화), 혜초(인도·서역)</div>
+                <div>• 751 불국사·석굴암 창건 (김대성)</div>
+                <div>• 828 장보고 완도 청해진 설치 (해상 무역)</div>
+                <div>• 935 경순왕 고려에 항복 ➔ 신라 멸망</div>
+              </div>
+              <div class="tl-nanbuk-col" style="border-left: 3px solid #0f766e;">
+                <div style="font-weight: 900; color: #0f766e; border-bottom: 1px solid #cbd5e1; padding-bottom: 1px;">북쪽 : 발해 흐름</div>
+                <div>• 698 대조영 동모산 건국 (고구려 계승)</div>
+                <div>• 719 무왕 당 등주 선제공격 (자주권 수호)</div>
+                <div>• 737 문왕 상경 천도 ➔ 문물 정비</div>
+                <div>• <strong>9C 선왕 '해동성국' (최대 영토 확장)</strong></div>
+                <div>• 926 거란 침략으로 멸망</div>
+                <div>• 대광현 등 수만 유민 고려 망명 (934)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #99f6e4; background: var(--c-nanbuk-light);">
+          <div class="row-header" style="background-color: var(--c-nanbuk);">
+            <span>3. 통일신라와 발해의 발전과 사람들의 생활 모습</span>
+            <span class="badge">통치 · 촌락문서 · 불교예술 · 고구려계승</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">통일신라의 통치와 찬란한 불교 예술</span>
+              <ul class="detail-list">
+                <li><strong>신라 촌락 문서 (행정과 조세)</strong>:
+                  <div class="sub-list">
+                    <div>충북 청주 4개 마을 조사 (3년마다 재작성)</div>
+                    <div>인구, 토지, 소·말, 뽕나무(1004그루) ➔ 세금·노역 징수 기초</div>
+                  </div>
+                </li>
+                <li><strong>불교 문화 & 국제 교류</strong>:
+                  <div class="sub-list">
+                    <div><strong>불국사(석가탑·다보탑, 무구정광대다라니경)</strong>, <strong>석굴암 본존불</strong></div>
+                    <div><strong>혜초 《왕오천축국전》</strong>, 당 신라방, 원성왕릉 <strong>서역 무인상</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">발해의 해동성국 번영과 고구려 계승</span>
+              <ul class="detail-list">
+                <li><strong>고구려 계승 문화</strong>:
+                  <div class="sub-list">
+                    <div>대조영 건국 (고구려 유민+말갈인 규합)</div>
+                    <div>일본 목간: <strong>'견고려사(고려 사신)'</strong> 명시, 국서에 '고려국왕'</div>
+                    <div>고구려 양식 <strong>연꽃무늬 기와</strong>와 <strong>온돌 유적(신포·연해주)</strong></div>
+                  </div>
+                </li>
+                <li><strong>발해의 문화재와 영토</strong>:
+                  <div class="sub-list">
+                    <div>당에서 <strong>'바다 동쪽의 번성한 나라(해동성국)'</strong> 칭호</div>
+                    <div><strong>상경성 오봉루 궁성정문터</strong>, 거대한 <strong>발해 석등(약 6m)</strong>, <strong>발해 삼채 향로</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 4. 고려 시대 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 1.25;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #86efac;">
+          <div class="row-header" style="background-color: var(--c-goryeo);">
+            <span>고려 (918~1392)</span>
+          </div>
+          <div class="block-content" style="background: #eff6ff;">
+            <div class="bg-main">
+              <div class="bg-title">고 려</div>
+              <div class="bg-sub">918 왕건 ➔ 1392 (474년)</div>
+            </div>
+          </div>
+        </div>
+        <!-- 2열: 고려 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #86efac;">
+          <div class="row-header" style="background-color: var(--c-goryeo);">
+            <span>고려 시대 역사 흐름 (건국 ➔ 대외항쟁 ➔ 개혁)</span>
+            <span class="badge">918년 ~ 1392년 (474년간)</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-item">
+              <div class="tl-year">918 / 936</div>
+              <div class="tl-text"><strong>태조 왕건 고려 건국(918)</strong> ➔ 신라 항복(935)·후백제 멸망(936) <strong>후삼국 통일</strong>, 발해 유민 포용, <strong>훈요 10조</strong></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">956 / 982</div>
+              <div class="tl-text"><strong>광종 노비안검법·과거제(958)</strong> ➔ <strong>성종</strong> 유교 통치(최승로 시무 28조, 12목 관리 파견)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">993 / 1019</div>
+              <div class="tl-text"><strong>거란 격퇴</strong>: 만부교 사건 ➔ <strong>서희 외교 담판(강동 6주 획득, 993)</strong> ➔ <strong>강감찬 귀주대첩(1019)</strong> ➔ 천리장성</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1232~1270</div>
+              <div class="tl-text"><strong>대몽 항쟁</strong>: 강화도 천도(30년 항쟁) ➔ <strong>김윤후 처인성·충주성 승리</strong> ➔ <strong>팔만대장경</strong> ➔ <strong>삼별초 항쟁</strong></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">14세기 후반</div>
+              <div class="tl-text"><strong>공민왕 반원 개혁(쌍성총관부 탈환)</strong> ➔ <strong>《직지》(1377 금속활자)</strong> ➔ 최무선 진포대첩(1380 화포) ➔ 문익점 목화</div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #86efac; background: var(--c-goryeo-light);">
+          <div class="row-header" style="background-color: var(--c-goryeo);">
+            <span>4. 고려의 사회·대외 관계와 눈부신 문화유산 총정리</span>
+            <span class="badge">대외항쟁 · 벽란도 · 문화재 · 생활/여성</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">대외 항쟁과 국제 무역항 벽란도</span>
+              <ul class="detail-list">
+                <li><strong>외적 침략 격퇴</strong>:
+                  <div class="sub-list">
+                    <div>거란: <strong>서희 외교 담판(강동 6주)</strong>, <strong>강감찬 귀주대첩(현화사비)</strong></div>
+                    <div>몽골: <strong>김윤후(처인성 살리타 사살·충주성 노비문서 소각 항전)</strong>, <strong>삼별초</strong></div>
+                    <div>원·왜구: 공민왕 <strong>쌍성총관부 탈환</strong>, 최무선 <strong>진포대첩(화포)</strong></div>
+                  </div>
+                </li>
+                <li><strong>국제 무역항 예성강 벽란도</strong>:
+                  <div class="sub-list">
+                    <div>송·거란·일본과 교역, 벽란정에서 사신 영접</div>
+                    <div><strong>아라비아(대식국) 상인 왕래(향료·수은) ➔ '코리아(Corea)' 서양 전파</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">찬란한 문화유산과 생활 모습</span>
+              <ul class="detail-list">
+                <li><strong>도자기 & 인쇄술</strong>:
+                  <div class="sub-list">
+                    <div><strong>상감청자(강진 요지·태안 보물선 해저 발굴)</strong>, 나전칠기</div>
+                    <div><strong>팔만대장경(합천 해인사 장경판전 온습도 과학 보관)</strong></div>
+                    <div>현존 세계 최고 금속활자본 <strong>《직지》(1377 밀랍주조법)</strong></div>
+                  </div>
+                </li>
+                <li><strong>건축·예술 & 생활</strong>:
+                  <div class="sub-list">
+                    <div><strong>영주 부석사 무량수전</strong>, <strong>평창 월정사 팔각구층석탑</strong>, <strong>논산 관촉사 석조미륵보살입상</strong></div>
+                    <div><strong>미륵하생경변상도(고려불화)</strong>, <strong>문익점 목화솜 무명옷 보급</strong></div>
+                    <div><strong>남녀 균등 상속(손변의 재판)·제사 윤번제·재혼 자유·처가살이(남귀여가혼)</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 5-1. 조선 전기 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 1.05;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #fdba74;">
+          <div class="row-header" style="background-color: var(--c-joseon-early);">
+            <span>조선 전기 (1392~)</span>
+          </div>
+          <div class="block-content" style="background: #f0fdf4;">
+            <div class="bj-early">
+              <div class="bj-title">조 선 (전기)</div>
+              <div class="bj-sub">1392 태조 이성계 ➔ 1592</div>
+            </div>
+          </div>
+        </div>
+        <!-- 2열: 조선 전기 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #fdba74;">
+          <div class="row-header" style="background-color: var(--c-joseon-early);">
+            <span>조선 전기 역사 흐름 (건국 ➔ 한양천도 ➔ 세종 ➔ 법전)</span>
+            <span class="badge">1392년 ~ 1592년</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-item">
+              <div class="tl-year">1392 / 1394</div>
+              <div class="tl-text"><strong>태조 이성계 조선 건국(1392)</strong> ➔ <strong>한양 천도(1394)</strong>: 경복궁·4대문·종묘·사직단 건립</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1400 태종</div>
+              <div class="tl-text">왕권 강화, 6조 직계제 및 <strong>호패법</strong> 실시 (인구 파악·세금 부과)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1443 / 1446</div>
+              <div class="tl-text"><strong>세종대왕 황금기</strong>: <strong>훈민정음 창제·반포</strong>, 과학기구 발명, <strong>4군 6진 개척</strong></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1485 성종</div>
+              <div class="tl-text">조선 최고 기본 법전 <strong>《경국대전》 완성·반포</strong> ➔ 유교적 통치 체제 확립</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">16세기</div>
+              <div class="tl-text">서원과 향약 보급(사림), 《삼강행실도》 보급, 양천제 4신분 및 관혼상제 정착</div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #fdba74; background: var(--c-joseon-early-light);">
+          <div class="row-header" style="background-color: var(--c-joseon-early);">
+            <span>5-1. 유교 문화의 바탕 위에 세운 조선 전기의 발전과 생활</span>
+            <span class="badge">한양도읍 · 경국대전 · 세종과학 · 신분제</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">유교 국가 한양 도읍과 통치 법전</span>
+              <ul class="detail-list">
+                <li><strong>한양 도읍 설계</strong>:
+                  <div class="sub-list">
+                    <div>4대문: 유교 덕목(인의예지) 반영 (흥인지문·돈의문·숭례문·숙정문)</div>
+                    <div>경복궁 근정전(근면 정치, 어도·박석), 종묘(왕실), 사직단(토지·곡식신)</div>
+                  </div>
+                </li>
+                <li><strong>유교 윤리와 법전</strong>:
+                  <div class="sub-list">
+                    <div>백성 교화: <strong>《삼강행실도》(최루백 이야기, 그림 수록)</strong></div>
+                    <div>최고 법전: <strong>《경국대전》(혼인연령 남15/여14, 부동산 100일 보고, 효자 아들 군역 면제 등 법치 질서)</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">세종대왕의 문화·과학 융성과 신분 생활</span>
+              <ul class="detail-list">
+                <li><strong>훈민정음 & 과학기술</strong>:
+                  <div class="sub-list">
+                    <div><strong>훈민정음(1443 창제/1446 반포, 해례본)</strong>, 우리 농사법 <strong>《농사직설》</strong></div>
+                    <div>과학 기구: <strong>측우기·자격루·앙부일구(해시계)·혼천의·칠정산</strong></div>
+                    <div>영토 확장: 쓰시마 정벌, <strong>4군 6진(압록강~두만강 국경 확정)</strong></div>
+                  </div>
+                </li>
+                <li><strong>신분제와 가정</strong>:
+                  <div class="sub-list">
+                    <div>양반(유학/관직), 중인(전문직), 상민(농민/상인), 천민(노비)</div>
+                    <div>관혼상제(관례-15세 갓/계례-비녀, 혼례, 상례, 제례)</div>
+                    <div><strong>조선 전기에는 자녀 균등 상속과 제사 윤번제 유지</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 5-2. 조선 후기 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 1.15;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #fda4af;">
+          <div class="row-header" style="background-color: var(--c-joseon-late);">
+            <span>조선 후기 (~1897)</span>
+          </div>
+          <div class="block-content" style="background: #f0fdf4;">
+            <div class="bj-late">
+              <div class="bj-title">조 선 (후기)</div>
+              <div class="bj-sub">1592 왜란 ➔ 1897 개항기</div>
+            </div>
+          </div>
+        </div>
+        <!-- 2열: 조선 후기 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #fda4af;">
+          <div class="row-header" style="background-color: var(--c-joseon-late);">
+            <span>조선 후기 역사 흐름 (양난 ➔ 탕평·실학 ➔ 개항)</span>
+            <span class="badge">1592년 ~ 1897년</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-item">
+              <div class="tl-year">1592~1598</div>
+              <div class="tl-text"><strong>임진왜란</strong> ➔ <strong>이순신 거북선·명량 대승</strong>, 의병(고경명·곽재우) 활약으로 왜군 격퇴</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1636~1637</div>
+              <div class="tl-text"><strong>병자호란</strong> ➔ 청 침략, 인조 남한산성 피신(주화파 vs 척화파) ➔ 삼전도 항복</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">18C 영·정조</div>
+              <div class="tl-text"><strong>영조 탕평비·균역법</strong> ➔ <strong>정조 규장각·수원 화성(정약용 거중기)</strong>, 모내기법·상평통보 유통</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">18~19세기</div>
+              <div class="tl-text"><strong>실학 발전</strong>(정약용·박지원, 지구의) & <strong>서민 문화</strong>(김홍도·신윤복 풍속화, 판소리, 민화)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1876 / 1894</div>
+              <div class="tl-text">흥선대원군 척화비 ➔ <strong>강화도 조약(1876 개항)</strong> ➔ <strong>동학농민운동(1894) & 갑오개혁(신분제 폐지)</strong></div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #fda4af; background: var(--c-joseon-late-light);">
+          <div class="row-header" style="background-color: var(--c-joseon-late);">
+            <span>5-2. 조선 후기 사회·경제적 변화와 서민 문화, 개항기</span>
+            <span class="badge">모내기 · 탕평책 · 실학/서민문화 · 개항</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">농업·상업의 경제 변화와 신분제 동요</span>
+              <ul class="detail-list">
+                <li><strong>농업과 상업의 발달</strong>:
+                  <div class="sub-list">
+                    <div><strong>모내기법 전국 확산(노동력 80% 절감, 벼·보리 이모작, 광작 부농 등장)</strong></div>
+                    <div>상품작물(담배·고추·인삼) 및 구황작물(감자·고구마 전래)</div>
+                    <div><strong>상평통보 전국 유통, 전국 1000여 개 장시(5일장), 보부상 활약</strong></div>
+                  </div>
+                </li>
+                <li><strong>신분제 동요 & 여성 지위</strong>:
+                  <div class="sub-list">
+                    <div>공명첩 매입·족보 위조로 양반 급증, 상민·노비 감소</div>
+                    <div>후기 여성 지위 하락 (<strong>삼종지도</strong>, 남성 중심 가부장제 심화)</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">탕평책, 실학과 서민 문화, 개항과 근대화</span>
+              <ul class="detail-list">
+                <li><strong>탕평책 & 실학의 발달</strong>:
+                  <div class="sub-list">
+                    <div>영조 탕평비·균역법, 정조 규장각·<strong>수원 화성(정약용 거중기·녹로 축조)</strong></div>
+                    <div><strong>실학</strong>(정약용 목민심서/경세유표, 박지원 열하일기, 지구의·천리경)</div>
+                    <div>새 종교: 천주교(서학), 동학(최제우, 사람이 곧 하늘 인내천)</div>
+                  </div>
+                </li>
+                <li><strong>서민 문화 & 개항</strong>:
+                  <div class="sub-list">
+                    <div>한글 소설(홍길동전·심청전), 판소리, 김홍도·신윤복 풍속화, 민화(책가도)</div>
+                    <div><strong>강화도 조약(1876 개항)</strong>, 전등·전신·커피 보급, <strong>갑오개혁(1894 신분제 완전 폐지)</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 6. 대한제국 & 일제강점기 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 1.05;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #ddd6fe;">
+          <div class="row-header" style="background-color: var(--c-empire);">
+            <span>근대 국권 피탈</span>
+          </div>
+          <div class="block-content" style="background: #fdf2f8;">
+            <div class="be-empire"><strong>대한제국</strong><br><span style="font-size:0.58rem;">1897 ~ 1910</span></div>
+            <div class="be-japan"><strong>일제강점기</strong><br><span style="font-size:0.58rem; color:#cbd5e1;">1910 ~ 1945</span></div>
+          </div>
+        </div>
+        <!-- 2열: 근대/일제강점기 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #ddd6fe;">
+          <div class="row-header" style="background-color: var(--c-empire);">
+            <span>대한제국과 일제강점기 역사 흐름 (침략 ➔ 독립투쟁)</span>
+            <span class="badge">1897년 ~ 1945년</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-item">
+              <div class="tl-year">1897 / 1905</div>
+              <div class="tl-text"><strong>대한제국 선포(1897 고종 황제, 광무개혁)</strong> ➔ 1905 <strong>을사늑약</strong>(외교권 박탈·통감부, 헤이그 특사)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1909 / 1910</div>
+              <div class="tl-text"><strong>안중근 하얼빈 의거(1909 이토 히로부미 처단)</strong> ➔ 1910 <strong>국권 피탈(경술국치)</strong>, 헌병 무단통치</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1919. 3. 1.</div>
+              <div class="tl-text"><strong>3·1 운동</strong> (독립선언서, 유관순 만세 시위) ➔ <strong>대한민국 임시정부 수립(1919.4 상하이)</strong></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1920~1930</div>
+              <div class="tl-text"><strong>봉오동·청산리 대첩(1920 홍범도·김좌진)</strong>, 물산장려·광주학생항일(1929), <strong>한인 애국단(이봉창·윤봉길)</strong></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1930~1945</div>
+              <div class="tl-text"><strong>한국광복군 창설(1940 지청천·김구)</strong> / 일제 민족말살통치(창씨개명·징용·위안부·조선어학회 탄압) 맞서 저항</div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #ddd6fe; background: var(--c-empire-light);">
+          <div class="row-header" style="background-color: var(--c-empire);">
+            <span>6. 일제의 식민 지배와 나라를 되찾기 위한 독립운동</span>
+            <span class="badge">식민통치 · 3·1운동 · 임시정부 · 광복군</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">일제의 3단계 식민 통치와 수탈상</span>
+              <ul class="detail-list">
+                <li><strong>1910년대 무단통치</strong>:
+                  <div class="sub-list">
+                    <div>헌병경찰제, 칼 찬 교사, 조선태형령</div>
+                    <div><strong>토지조사사업</strong>(신고제 악용 ➔ 농민 토지 상실, 동양척식주식회사)</div>
+                  </div>
+                </li>
+                <li><strong>1920년대 문화통치 (민족분열)</strong>:
+                  <div class="sub-list">
+                    <div>친일파 양성, 보통경찰 3배 증원, <strong>산미증식계획</strong>(쌀 수탈), 신문 검열</div>
+                  </div>
+                </li>
+                <li><strong>1930~40년대 민족말살통치</strong>:
+                  <div class="sub-list">
+                    <div>황국신민화(신사참배), 창씨개명, 우리말 금지, <strong>조선어학회 사건(1942)</strong></div>
+                    <div><strong>강제징용·징병·일본군 '위안부'·공출제(놋그릇)·배급제·몸뻬 착용</strong></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">3·1 운동, 임시정부와 국내외 독립 투쟁</span>
+              <ul class="detail-list">
+                <li><strong>3·1 운동 & 대한민국 임시정부</strong>:
+                  <div class="sub-list">
+                    <div>1919. 3. 1 탑골공원 독립선언서, 유관순 만세 시위</div>
+                    <div><strong>대한민국 임시정부(1919 상하이, 삼권분립 민주공화제, 연통제, 독립신문)</strong></div>
+                  </div>
+                </li>
+                <li><strong>무장 투쟁과 의열 활동</strong>:
+                  <div class="sub-list">
+                    <div><strong>봉오동·청산리 대첩 대승(홍범도·김좌진)</strong>, 신흥무관학교(이회영)</div>
+                    <div>물산장려("내 살림 내 것으로"), 광주학생항일(1929 최대 학생운동)</div>
+                    <div><strong>한인 애국단(이봉창·윤봉길 훙커우 의거 ➔ 장제스 임정 지원)</strong></div>
+                    <div><strong>한국광복군(1940 충칭 창설, 영국군 합작·미국 OSS 국내진공작전 준비)</strong></div>
+                    <div>저항 문화: 윤동주·이육사 저항시, 손기정 올림픽 마라톤 금메달</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================== -->
+      <!-- 7. 대한민국 -->
+      <!-- ======================================================== -->
+      <div class="era-row" style="flex: 0.90;">
+        <!-- 1열: 연표 그림파일 세로형 블록 -->
+        <div class="row-block" style="border-color: #7dd3fc;">
+          <div class="row-header" style="background-color: var(--c-korea);">
+            <span>대한민국 (1945~)</span>
+          </div>
+          <div class="block-content" style="background: #f0f9ff;">
+            <div class="bk-main">
+              <div class="bk-title">대 한 민 국</div>
+              <div class="bk-sub">1945 광복 ➔ 1948 정부수립 ➔ 현대</div>
+            </div>
+          </div>
+        </div>
+        <!-- 2열: 대한민국 현대사 역사 흐름 타임라인 -->
+        <div class="row-left" style="border-color: #7dd3fc;">
+          <div class="row-header" style="background-color: var(--c-korea);">
+            <span>대한민국 역사 흐름 (광복 ➔ 정부수립 ➔ 전쟁 ➔ 민주화)</span>
+            <span class="badge">1945년 광복 ~ 현재</span>
+          </div>
+          <div class="tl-content">
+            <div class="tl-item">
+              <div class="tl-year">1945. 8. 15</div>
+              <div class="tl-text"><strong>8·15 광복</strong> (독립과 국권 회복, 38선 분단, 우리말·역사 교육 재개)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1948. 8. 15</div>
+              <div class="tl-text"><strong>5·10 총선거</strong> ➔ 제헌 헌법 ➔ <strong>대한민국 정부 수립 선포</strong></div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">1950~1953</div>
+              <div class="tl-text"><strong>6·25 전쟁</strong>: 북한 남침 ➔ 인천상륙작전 ➔ 흥남 철수 ➔ 1·4 후퇴 ➔ 정전 협정(1953.7.27)</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">민주화 & 번영</div>
+              <div class="tl-text"><strong>4·19 혁명(1960) ➔ 5·18 민주화운동(1980) ➔ 6월 민주항쟁(1987 직선제 쟁취)</strong> ➔ 한강의 기적(경부고속도로), 88 올림픽, IMF 금모으기, 2002 월드컵, K-컬처 강국</div>
+            </div>
+          </div>
+        </div>
+        <!-- 3열: 교과서 주제별 핵심 내용 정리 -->
+        <div class="row-right" style="border-color: #7dd3fc; background: var(--c-korea-light);">
+          <div class="row-header" style="background-color: var(--c-korea);">
+            <span>7. 8·15 광복, 6·25 전쟁과 대한민국의 눈부신 발전</span>
+            <span class="badge">정부수립 · 6·25전쟁 · 민주화 · 경제성장</span>
+          </div>
+          <div class="detail-content">
+            <div class="detail-section">
+              <span class="sec-tag">광복, 정부 수립과 6·25 전쟁의 비극</span>
+              <ul class="detail-list">
+                <li><strong>광복 & 정부 수립</strong>:
+                  <div class="sub-list">
+                    <div>8·15 광복, 38선 분단, 우리말·역사 교육 재개</div>
+                    <div><strong>5·10 총선거</strong> ➔ <strong>1948. 8. 15 대한민국 정부 수립</strong></div>
+                  </div>
+                </li>
+                <li><strong>6·25 전쟁 (1950~1953)</strong>:
+                  <div class="sub-list">
+                    <div>북한 남침 ➔ 인천상륙작전 ➔ 흥남 철수 ➔ 1·4 후퇴</div>
+                    <div>1953. 7. 27 정전 협정, 피란민 애환(부산 판자촌, 실향민 음식 <strong>밀면</strong>), 1천만 이산가족</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div class="detail-section">
+              <span class="sec-tag">3대 민주화 운동과 경제·문화 발전</span>
+              <ul class="detail-list">
+                <li><strong>3대 민주화 운동</strong>:
+                  <div class="sub-list">
+                    <div><strong>4·19 혁명(1960)</strong>: 3·15 부정선거 항거, 마산 김주열, 이승만 대통령 하야</div>
+                    <div><strong>5·18 민주화운동(1980)</strong>: 광주 시민군·주먹밥 나눔 자치, 유네스코 세계기록유산</div>
+                    <div><strong>6월 민주항쟁(1987)</strong>: 박종철·이한열 열사 ➔ <strong>대통령 직선제 헌법 개정 쟁취</strong></div>
+                  </div>
+                </li>
+                <li><strong>경제 성장 & 글로벌 도약</strong>:
+                  <div class="sub-list">
+                    <div>한강의 기적(경부고속도로·수출 100억 달러), 88 서울 올림픽</div>
+                    <div><strong>외환위기 극복(1998 온 국민의 금모으기 운동)</strong>, 2002 월드컵 4강</div>
+                    <div>세계 1위 반도체·IT 강국 및 영화·음악·음식 글로벌 K-컬처 선도국</div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 포스터 하단 푸터 -->
+    <footer class="footer">
+      <div class="footer-quote">"역사를 잊은 민족에게 미래는 없다" - 단재 신채호</div>
+      <div>우리 역사 종합 연표 | 플로터 인쇄용 (600mm × 900mm)</div>
+    </footer>
+
+  </div>
+
+  <script>
+    let isFit = false;
+    function toggleZoom() {
+      const poster = document.getElementById('poster');
+      if (!isFit) {
+        poster.style.transform = 'scale(0.8)';
+        poster.style.transformOrigin = 'top center';
+        isFit = true;
+      } else {
+        poster.style.transform = 'none';
+        isFit = false;
+      }
+    }
+  </script>
+</body>
+</html>
